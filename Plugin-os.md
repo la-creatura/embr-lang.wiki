@@ -1,0 +1,17 @@
+# `os` — environment, arguments, process
+
+> native plugin; `import "os"`. Part of the [Plugin Reference](Plugin-Reference).
+
+| Function | Notes |
+|---|---|
+| `os_getenv(name, default?: str) -> str` | raises if unset and no default (no nil core type, see §4) |
+| `os_has_env(name) -> num` | 1/0 |
+| `os_setenv(name, value) -> 0` / `os_unsetenv(name) -> 0` | affects this process and later `os_exec` children; invalid names (empty, containing `=`) raise |
+| `os_environ() -> map` | snapshot of all variables |
+| `os_args() -> arr of str` | arguments after a bare `--`: `embr script.embr -- a b` → `["a", "b"]` (stored in `Interpreter::scriptArgs`; `embr pkg` keeps its own arg handling; `parallel` worker interpreters see `[]`) |
+| `os_cwd() -> str`, `os_pid() -> num`, `os_platform() -> str` | platform is `"linux"`, `"macos"`, `"windows"` or `"unknown"` |
+| `os_exit(code?: num)` | flushes stdout then ends the process; **not** catchable by `try`/`catch` |
+| `os_exec(argv: arr of str, input?: str) -> map` | runs a program directly (PATH lookup, **no shell**), feeds `input` to stdin, returns `{code, stdout, stderr}`; `code` is `-N` if killed by signal N; a program that can't start raises, one that exits nonzero does not. stdout/stderr/stdin are pumped concurrently (no deadlock on large data). POSIX only — raises on Windows |
+
+Deliberately absent: `chdir` (would silently move every other plugin's relative
+paths and the cwd-fallback plugin lookup) and shell-string execution.
