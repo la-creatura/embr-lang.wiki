@@ -1,0 +1,21 @@
+**embr docs**
+
+- [home](home)
+- [tutorial](tutorial)
+- [architecture](architecture)
+- [writing plugins](writing-plugins)
+
+**reference**
+
+- [overview](overview)
+- [lexical grammar](lexical-grammar)
+- [syntax](syntax)
+- [type system and values](type-system)
+- [scoping and closures](scoping-and-closures)
+- [error handling](error-handling)
+- [module system](module-system)
+- [execution backends](execution-backends)
+- [plugin binding API (for plugin authors)](plugin-binding-api)
+- [plugin reference](plugin-reference)
+- [script modules](script-modules)
+- [import name index](import-name-index)

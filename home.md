@@ -1,1 +1,26 @@
-welcome to the embr wiki
+# embr documentation
+
+this is the documentation for embr: a short guide, a map of the code, and the reference for the grammar and semantics, the two execution backends, the plugin binding api, and every plugin and script module. the source of truth for the language is the code in the [repo](https://github.com/la-creatura/embr). where this wiki and the source disagree, the source wins, please open an issue.
+
+new here? the [README](https://github.com/la-creatura/embr#readme) is the friendly start, the [tutorial](tutorial) gets you writing scripts, [architecture](architecture) is the map of the code, and [writing plugins](writing-plugins) shows how to add your own functions in C++.
+
+## guides
+
+- [tutorial](tutorial): learn embr in 15 minutes
+- [architecture](architecture): how the pieces of the code fit together
+- [writing plugins](writing-plugins): build a native plugin from scratch
+
+## reference
+
+1. [overview](overview)
+2. [lexical grammar](lexical-grammar)
+3. [syntax](syntax)
+4. [type system and values](type-system)
+5. [scoping and closures](scoping-and-closures)
+6. [error handling](error-handling)
+7. [module system](module-system)
+8. [execution backends](execution-backends)
+9. [plugin binding API (for plugin authors)](plugin-binding-api)
+10. [plugin reference](plugin-reference)
+11. [script modules](script-modules)
+12. [import name index](import-name-index)
