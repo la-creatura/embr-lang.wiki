@@ -42,8 +42,8 @@ static Param pOpt(std::string n, TypeSet m = TS::Any) { return Param::opt(std::m
 
 interp->bindSig("hello_greet", {pStr("name"), pOpt("greeting", TS::Str)},
 [](const std::vector<Value>& args) -> Value {
-    std::string greeting = args.size() >= 2 ? args[1].asString() : "Hello";
-    return Value(greeting + ", " + args[0].asString() + "!");
+    std::string greeting = args.size() >= 2 ? args[1].asString() : "hewwo";
+    return Value(greeting + ", " + args[0].asString() + " uwu!");
 });
 ```
 
