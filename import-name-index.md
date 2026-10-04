@@ -17,7 +17,7 @@
 | `unicode` | native plugin | UTF-8 aware length/ord/chr/chars/validation/classification |
 | `gc` | native plugin | opt-in mark-and-sweep cycle collector |
 | `coroutine` | native plugin | cooperative coroutines (VM backend only) |
-| `http` | native plugin | HTTP(S) client (TLS needs OpenSSL at build time) |
+| `http` | native plugin | HTTP(S) client (TLS needs OpenSSL at build time, bundled for Windows) |
 | `time` | native plugin | wall clock, monotonic timing, sleep, UTC date formatting |
 | `regex` | native plugin | regular expressions (ECMAScript grammar) |
 | `embrmeta` | native plugin | programmatic global create/update/delete |

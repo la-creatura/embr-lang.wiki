@@ -1,7 +1,7 @@
 # learn embr in 15 minutes
 
 this is the walk-through for someone who just wants to write a script. it sits between the
-[README](https://github.com/la-creatura/embr#readme) (the pitch) and the reference pages (start at [home](home)). every
+[README](https://github.com/la-creatura/embr-lang#readme) (the pitch) and the reference pages (start at [home](home)). every
 `embr-run` block below is executed by the test suite on both backends, so what you read here is what
 the interpreter really prints.
 

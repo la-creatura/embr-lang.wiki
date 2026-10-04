@@ -1,6 +1,6 @@
 # writing an embr plugin
 
-a plugin is a shared library (`.so` / `.dylib` / `.dll`) that embr `dlopen`s when a script says `import "name"`. this page builds one from scratch. everything here is real code: [`examples/hello/hello.cpp`](https://github.com/la-creatura/embr/blob/main/examples/hello/hello.cpp) is the finished plugin, it is compiled by the normal build, and [`examples/plugin_hello.embr`](https://github.com/la-creatura/embr/blob/main/examples/plugin_hello.embr) exercises it in CTest on both backends. so if this page and the api ever disagree, a test fails.
+a plugin is a shared library (`.so` / `.dylib` / `.dll`) that embr `dlopen`s when a script says `import "name"`. this page builds one from scratch. everything here is real code: [`examples/hello/hello.cpp`](https://github.com/la-creatura/embr-lang/blob/main/examples/hello/hello.cpp) is the finished plugin, it is compiled by the normal build, and [`examples/plugin_hello.embr`](https://github.com/la-creatura/embr-lang/blob/main/examples/plugin_hello.embr) exercises it in CTest on both backends. so if this page and the api ever disagree, a test fails.
 
 the reference for the binding api is the [plugin binding API](plugin-binding-api) page, and the [plugin reference](plugin-reference) shows what finished plugins look like.
 

@@ -4,7 +4,7 @@
 
 a thin wrapper over the vendored single-header cpp-httplib (MIT, pinned at v0.58.0). every request **blocks** the calling thread. responses are maps `{"status": num, "ok": num, "headers": map, "body": str}` (`"ok"` is 1 for 2xx/3xx, header names are lowercased). connection failures, TLS failures and malformed responses **raise**, there is no separate network-error return value. redirects are followed (up to **10** hops), because one of this plugin's main jobs is fetching release assets that 302 to signed urls.
 
-`https://` needs OpenSSL when you configure the build (`libssl-dev` / `openssl-devel`). without it the plugin still builds, plain `http://` works and `https://` raises (`http_tls_available()` is `0`). with TLS, the certificate **and** hostname are checked against the system CA store by default.
+`https://` needs OpenSSL when you configure the build (`libssl-dev` / `openssl-devel`). the Windows (mingw) build needs nothing installed, it links the static OpenSSL kept in `include/openssl` and reads the system certificate store. without OpenSSL the plugin still builds, plain `http://` works and `https://` raises (`http_tls_available()` is `0`). with TLS, the certificate **and** hostname are checked against the system CA store by default.
 
 | function | notes |
 |---|---|
