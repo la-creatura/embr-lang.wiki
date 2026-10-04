@@ -1,4 +1,4 @@
-# `http` — HTTP(S) client
+# `http` - HTTP(S) client
 
 > native plugin; `import "http"`. Part of the [plugin reference](plugin-reference).
 

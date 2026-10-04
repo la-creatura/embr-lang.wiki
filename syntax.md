@@ -199,7 +199,7 @@ a plugin import allow-list, for running scripts you don't fully trust (configs, 
 
 | flag | effect |
 |---|---|
-| `--sandbox` | allow only the plugins that cannot reach the outside world — `embrlib str unicode json csv encoding regex embrmath table time path random embrmeta embrtypes gc coroutine` — and turn off embrlib's file natives (`load_file`, `write_file`, `append_file`). Denied: `os fs http ffi parallel async` |
+| `--sandbox` | allow only the plugins that cannot reach the outside world - `embrlib str unicode json csv encoding regex embrmath table time path random embrmeta embrtypes gc coroutine` - and turn off embrlib's file natives (`load_file`, `write_file`, `append_file`). Denied: `os fs http ffi parallel async` |
 | `--allow-plugins=a,b` | exactly this list (embrlib's file natives stay on, unless combined with `--sandbox`/`--no-plugins`) |
 | `--no-plugins` | no plugin may be imported at all (only the core language and the CLI's own `print`/`ast`/`lex`) |
 

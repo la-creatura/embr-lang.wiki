@@ -8,7 +8,7 @@
 - `get(name)` walks the whole chain. an undefined name raises `"undefined variable: name"`.
 - `define(name, v, ts)` always writes to the *current* innermost scope.
 
-### closure capture — shared upvalues (`CaptureFrame`, `core/value.h`)
+### closure capture - shared upvalues (`CaptureFrame`, `core/value.h`)
 
 a scope layer (`Scope = unordered_map<string,Value>`) is always managed by a `shared_ptr`, never held by value. `Interpreter::scopes_` is a `vector<shared_ptr<Scope>>`, and `vm.h`'s `CallFrame::locals` is a `shared_ptr<Scope>` too. a closure's `CaptureFrame` is an **ordered list of these same live objects** (outermost to innermost), not a copy of what is in them:
 

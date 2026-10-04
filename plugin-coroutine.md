@@ -1,4 +1,4 @@
-# `coroutine` — cooperative coroutines (VM backend only)
+# `coroutine` - cooperative coroutines (VM backend only)
 
 > native plugin; `import "coroutine"`. Part of the [plugin reference](plugin-reference).
 

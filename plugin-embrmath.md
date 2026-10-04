@@ -1,4 +1,4 @@
-# `embrmath` — math wrappers, min/max/clamp, seedable PRNG
+# `embrmath` - math wrappers, min/max/clamp, seedable PRNG
 
 > native plugin; `import "embrmath"`. Part of the [plugin reference](plugin-reference).
 

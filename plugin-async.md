@@ -1,4 +1,4 @@
-# `async` — future/promise layer over a shared thread pool
+# `async` - future/promise layer over a shared thread pool
 
 > native plugin; `import "async"`. Part of the [plugin reference](plugin-reference).
 

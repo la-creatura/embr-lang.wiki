@@ -1,4 +1,4 @@
-# `csv` — RFC 4180 parse/stringify
+# `csv` - RFC 4180 parse/stringify
 
 > native plugin; `import "csv"`. Part of the [plugin reference](plugin-reference).
 

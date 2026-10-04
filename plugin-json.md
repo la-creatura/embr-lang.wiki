@@ -1,4 +1,4 @@
-# `json` — JSON parse/stringify
+# `json` - JSON parse/stringify
 
 > native plugin; `import "json"`. Part of the [plugin reference](plugin-reference).
 

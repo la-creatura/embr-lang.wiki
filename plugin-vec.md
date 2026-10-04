@@ -1,4 +1,4 @@
-# `vec` — growable arrays you change in place
+# `vec` - growable arrays you change in place
 
 > native plugin; `import "vec"`. Part of the [plugin reference](plugin-reference).
 

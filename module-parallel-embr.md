@@ -1,4 +1,4 @@
-# `parallel.embr` — `worker_map`, the higher-level scatter/gather pattern
+# `parallel.embr` - `worker_map`, the higher-level scatter/gather pattern
 
 > script module; `import "parallel.embr"`. Part of the [script modules](script-modules).
 

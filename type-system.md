@@ -18,7 +18,7 @@ the core `TypeTag` is a bitmask that follows the index order of the `std::varian
 
 **nesting limit.** an array or map nested more than **1000** levels deep can't be built. the constructor that would make it raises a catchable error (`value nested too deeply (max depth 1000)`). copying, comparing, printing and destroying a value each recurse once per level, so without a bound a script like `a = []; while ...; a = [a]; end` could build a value that overflows the native stack (a core dump that no `try` can catch). the depth is cached in `Value::nestDepth` (set by the array/map constructors in one pass over the elements), so the check never needs a recursive walk. `json_parse`/`json_stringify` use the same 1000 cap.
 
-### no boolean, no nil core type — by design, built as typed pointers
+### no boolean, no nil core type - by design, built as typed pointers
 
 embr's core has **no bool or nil Value tag**, on purpose. the reasoning, from the header of `plugins/embrtypes/embrtypes.cpp` (which is the authority on this):
 

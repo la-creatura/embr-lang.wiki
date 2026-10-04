@@ -1,4 +1,4 @@
-# `pkg.embr` — package manager
+# `pkg.embr` - package manager
 
 > script module; `import "pkg.embr"`. Part of the [script modules](script-modules).
 

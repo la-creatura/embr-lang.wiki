@@ -1,4 +1,4 @@
-# `parallel` — isolated-interpreter-per-thread concurrency ("model 1")
+# `parallel` - isolated-interpreter-per-thread concurrency ("model 1")
 
 > native plugin; `import "parallel"`. Part of the [plugin reference](plugin-reference).
 

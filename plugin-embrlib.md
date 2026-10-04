@@ -1,4 +1,4 @@
-# `embrlib` — the "batteries" stdlib
+# `embrlib` - the "batteries" stdlib
 
 > native plugin; `import "embrlib"`. Part of the [plugin reference](plugin-reference).
 
@@ -58,7 +58,7 @@ one detail worth knowing: the free `invoke()` function in `core/invoke.h` (used 
 | `reverse` | `(arr\|str) -> arr\|str` | copy; strings reverse byte-wise |
 | `chunk` | `(arr, n: num) -> arr of arr` | `n >= 1`; the last chunk may be shorter |
 | `take` / `drop` | `(arr, n: num) -> arr` | first `n` / all but the first `n`; `n` clamped to `0..len` |
-| `group_by` | `(arr, keyfn: fn\|ptr) -> map` | key -> array of elements, original order; `keyfn` must return a string or number (numbers become their printed form — map keys are strings) |
+| `group_by` | `(arr, keyfn: fn\|ptr) -> map` | key -> array of elements, original order; `keyfn` must return a string or number (numbers become their printed form - map keys are strings) |
 | `min_do` / `max_do` | `(arr, weight: fn\|ptr) -> any` | element with the smallest/largest `weight(el)` (first on ties); raises on `[]` or a non-number weight |
 | `load_file` | `(path: str) -> str` | resolves against `scriptDir` then cwd |
 | `write_file` | `(path: str, contents: str) -> 0` | truncate+write |

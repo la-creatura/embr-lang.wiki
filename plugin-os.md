@@ -1,4 +1,4 @@
-# `os` — environment, arguments, process
+# `os` - environment, arguments, process
 
 > native plugin; `import "os"`. Part of the [plugin reference](plugin-reference).
 

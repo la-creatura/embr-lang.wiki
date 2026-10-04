@@ -1,4 +1,4 @@
-# `random` — secure randomness, seedable shuffle/choice
+# `random` - secure randomness, seedable shuffle/choice
 
 > native plugin; `import "random"`. Part of the [plugin reference](plugin-reference).
 

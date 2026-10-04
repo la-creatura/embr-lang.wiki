@@ -1,4 +1,4 @@
-# `testing.embr` — assertions for `embr test`
+# `testing.embr` - assertions for `embr test`
 
 > script module; `import "testing.embr"`. Part of the [script modules](script-modules).
 

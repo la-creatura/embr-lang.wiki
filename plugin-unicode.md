@@ -1,4 +1,4 @@
-# `unicode` — UTF-8 aware companion to `str`
+# `unicode` - UTF-8 aware companion to `str`
 
 > native plugin; `import "unicode"`. Part of the [plugin reference](plugin-reference).
 

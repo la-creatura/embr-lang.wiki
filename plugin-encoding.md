@@ -1,4 +1,4 @@
-# `encoding` — base64, hex, sha256, crc32
+# `encoding` - base64, hex, sha256, crc32
 
 > native plugin; `import "encoding"`. Part of the [plugin reference](plugin-reference).
 

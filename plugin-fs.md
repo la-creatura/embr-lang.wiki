@@ -1,4 +1,4 @@
-# `fs` — filesystem
+# `fs` - filesystem
 
 > native plugin; `import "fs"`. Part of the [plugin reference](plugin-reference).
 

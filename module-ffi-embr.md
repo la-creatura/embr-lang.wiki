@@ -1,4 +1,4 @@
-# `ffi.embr` — higher-level FFI declaration wrapper
+# `ffi.embr` - higher-level FFI declaration wrapper
 
 > script module; `import "ffi.embr"`. Part of the [script modules](script-modules).
 

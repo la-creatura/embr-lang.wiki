@@ -1,4 +1,4 @@
-# `gc` — opt-in cycle collector
+# `gc` - opt-in cycle collector
 
 > native plugin; `import "gc"`. Part of the [plugin reference](plugin-reference).
 

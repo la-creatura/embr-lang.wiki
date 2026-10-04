@@ -1,4 +1,4 @@
-# `regex` — regular expressions (ECMAScript grammar)
+# `regex` - regular expressions (ECMAScript grammar)
 
 > native plugin; `import "regex"`. Part of the [plugin reference](plugin-reference).
 

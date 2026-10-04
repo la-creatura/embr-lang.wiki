@@ -1,4 +1,4 @@
-# `embrtypes` — runtime type descriptors, bool/nil, and raw buffers
+# `embrtypes` - runtime type descriptors, bool/nil, and raw buffers
 
 > native plugin; `import "embrtypes"`. Part of the [plugin reference](plugin-reference).
 

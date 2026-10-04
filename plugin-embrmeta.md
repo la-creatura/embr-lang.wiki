@@ -1,4 +1,4 @@
-# `embrmeta` — programmatic global create/update/delete
+# `embrmeta` - programmatic global create/update/delete
 
 > native plugin; `import "embrmeta"`. Part of the [plugin reference](plugin-reference).
 

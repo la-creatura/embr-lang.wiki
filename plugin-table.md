@@ -1,4 +1,4 @@
-# `table` — lua-style tables with non-string keys
+# `table` - lua-style tables with non-string keys
 
 > native plugin; `import "table"`. Part of the [plugin reference](plugin-reference).
 

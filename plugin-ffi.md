@@ -1,4 +1,4 @@
-# `ffi` — libffi-based foreign function interface
+# `ffi` - libffi-based foreign function interface
 
 > native plugin; `import "ffi"`. Part of the [plugin reference](plugin-reference).
 

@@ -1,4 +1,4 @@
-# `time` — wall clock, monotonic timing, sleep, UTC formatting
+# `time` - wall clock, monotonic timing, sleep, UTC formatting
 
 > native plugin; `import "time"`. Part of the [plugin reference](plugin-reference).
 

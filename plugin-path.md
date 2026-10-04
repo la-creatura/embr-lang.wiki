@@ -1,4 +1,4 @@
-# `path` — pure path-string utilities
+# `path` - pure path-string utilities
 
 > native plugin; `import "path"`. Part of the [plugin reference](plugin-reference).
 
