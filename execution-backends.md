@@ -4,7 +4,7 @@ embr has two interchangeable backends that share one `Interpreter` (global scope
 
 ### 8.1 tree-walker (`Runner`)
 
-walks the AST directly. `Runner::run(prog)` runs each top-level statement through a big `exec()` switch over `Stmt::Kind`, and expressions go through a matching `eval()` switch over `Expr::Kind`. it's all recursive C++ calls that mirror how the AST nests, with no bytecode and no explicit stack machine. the file header describes it as a "portable, easy-to-embed backend which walks the AST... see the vm backend for more performance."
+walks the AST directly. `Runner::run(prog)` runs each top-level statement through a big `exec()` switch over `Stmt::Kind`, and expressions go through a matching `eval()` switch over `Expr::Kind`. it's all recursive C++ calls that mirror how the AST nests, with no bytecode and no explicit stack machine.
 
 **call frames**: `Runner::doInvoke()` pushes a capture layer (if the callee is a closure) and then a fresh parameter scope on top. so params shadow captured names, and changes to captured names inside the body update the body's capture scope, not the original frame.
 
@@ -65,4 +65,4 @@ compiles the AST to a flat `Instruction` stream (`Compiler::compile()`, one pass
 - **error-recovery granularity** is identical on both backends (see [error handling](error-handling)).
 - **scope leakage into enclosing frames** is not a known open issue in the current source: both backends erase block-local names when the scope ends.
 - **test harness backend choice**: on a dual-backend build, `tests/harness.h`'s `runSourceAny()` picks the backend from the `EMBR_TEST_BACKEND=tree|vm` environment variable (default: tree-walker), and CTest registers every suite twice (`<name>_tw` and `<name>_vm`), so the default `ctest` run covers both backends. on a single-backend build it uses whichever one is compiled in.
-- **framing**: the tree-walker's header calls it "portable, easy to embed... see the vm backend for more performance". the VM's header describes it as a bytecode compiler/executor with `YIELD`/`step()`/`inject()` hooks for splicing plugin-driven control flow into a running instruction stream.
+- **framing**: the tree-walker is smaller and deliberately simpler and predictable. the VM is a bytecode compiler/executor with `YIELD`/`step()`/`inject()` hooks for splicing plugin-driven control flow into a running instruction stream and is much more performant overall.
