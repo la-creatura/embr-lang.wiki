@@ -2,10 +2,12 @@
 
 > native plugin; `import "embrlib"`. Part of the [plugin reference](plugin-reference).
 
+**capabilities.** needs none. the file functions (`load_file`, `write_file`, `append_file`) use the `filesystem` capability only when it is allowed: a host that denies it (`--sandbox`, `--deny-caps=filesystem`) still loads embrlib, and those three raise `file access is disabled`.
+
 the standard library. most scripts start with `import "embrlib"`. you can also link it straight into your program with `embr::registerStdlib` (not just `import`). it has the core scalar/container ops, functional helpers, control flow as functions, file io and script-module loading.
 
 **dunder-aware**: every parameter documented below as `fn|ptr` accepts a typed pointer with a `__<tag>_call` dunder in place of a real `Callable`. it's just handed to `embr::invoke()`, which resolves it (see the [type system](type-system)). `str`/`len`/`has` also check their own dunders (`__<tag>_str`/`__<tag>_len`/`__<tag>_has`) for a pointer operand before falling back to their built-in behavior (or, for `len`/`has`, raising). `fn_name`/`fn_arity`/`fn_sig`/`is_native` look at the `__<tag>_call` function behind a dunder-callable pointer (`fn_arity` leaves out its leading self/pointer parameter, since a script calling `p(x, y)` never writes that argument).
-one detail worth knowing: the free `invoke()` function in `core/invoke.h` (used by embrlib and every other plugin that calls back into script code) resolves the dunder *first* and only then picks the backend from the resolved target. picking the backend from the original, non-callable value could choose the wrong one (the tree-walker walking a null AST body for a VM-compiled function, or the other way round) and crash.
+one detail worth knowing: the free `invoke()` function in `core/invoke.h` (used by embrlib and every other plugin that calls back into script code) resolves the dunder *first* and only then picks the backend from the resolved target. picking the backend from the original, non-callable value could choose the wrong one for the function that really runs.
 
 | function | signature | notes |
 |---|---|---|
@@ -63,7 +65,7 @@ one detail worth knowing: the free `invoke()` function in `core/invoke.h` (used 
 | `load_file` | `(path: str) -> str` | resolves against `scriptDir` then cwd |
 | `write_file` | `(path: str, contents: str) -> 0` | truncate+write |
 | `append_file` | `(path: str, contents: str) -> 0` | append mode |
-| `range` | `(start: num, end: num, step?: num) -> arr` | int elements iff all-int args; raises on `step==0` or a step that never reaches `end` |
+| `range` | `(start: num, end: num, step?: num) -> arr` | int elements iff all-int args, and then it is a lazy range like `[a...b]` (see [syntax](syntax)) with the end left out; raises on `step==0` or a step that never reaches `end` |
 | `map_merge` | `(a: map, b: map) -> map` | shallow merge, `b` wins on conflict |
 | `map_pick` | `(m: map, keys: arr) -> map` | project to given (string) keys |
 | `map_omit` | `(m: map, keys: arr) -> map` | inverse of `map_pick` |

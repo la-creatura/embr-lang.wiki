@@ -2,6 +2,8 @@
 
 > native plugin; `import "os"`. Part of the [plugin reference](plugin-reference).
 
+**capabilities.** needs `process` (`os_exec`, `os_exit`) and `env` (environment variables, the working folder, the arguments).
+
 | function | notes |
 |---|---|
 | `os_getenv(name, default?: str) -> str` | raises if unset and no default (there is no nil core type, see the [type system](type-system)) |

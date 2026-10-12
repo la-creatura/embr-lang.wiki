@@ -21,10 +21,13 @@
 | `time` | native plugin | wall clock, monotonic timing, sleep, UTC date formatting |
 | `regex` | native plugin | regular expressions (ECMAScript grammar) |
 | `embrmeta` | native plugin | programmatic global create/update/delete |
+| `package` | native plugin | where the files that came in a package were unpacked |
+| `pmbr` | native plugin | read and unpack package files |
 | `table` | native plugin | Lua-style tables keyed by any Value |
 | `vec` | native plugin | growable arrays you change in place (handle, O(1) get/set/push) |
 | `parallel` | native plugin | isolated-Interpreter-per-thread concurrency (channels + shared_table) |
 | `async` | native plugin | future/promise layer over a shared thread pool |
+| `cheader.embr` | script module | reads constants, enums, structs and function declarations from a C header |
 | `ffi.embr` | script module | C declaration → callable wrapper, built on `ffi`+`embrtypes`+`embrmeta` |
 | `parallel.embr` | script module | `worker_map` scatter/gather, built on `parallel` |
 | `pkg.embr` | script module | package manager (`embr pkg ...`), built on `http`/`fs`/`json` |

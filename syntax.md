@@ -20,10 +20,10 @@ a, b, c = [1, 2, 3]
 ```
 local x = 5                      # untyped
 local int x = 5                  # typed: "type name" word order
-local auto x = 5                 # type inferred from the initial value, then enforced
+local x = 5                      # no type needed: a plain assignment takes its type from the value
 local a, b = [1, 2]               # unpack, both untyped
 local int a, str b = [1, "x"]     # unpack, per-name types
-local [a, b, c] = [1, 2, 3]        # bracketed unpack, one shared type/auto for the group
+local [a, b, c] = [1, 2, 3]        # bracketed unpack, one shared type for the group
 ```
 a `local` at a module's own top level is left out of what `import` exports to the caller (see the [module system](module-system)).
 
@@ -53,6 +53,81 @@ print(variadic(1, 2, 3))
 ```
 square(x) = x * x
 ```
+a function written like this is also written out at its calls, so a small helper in a hot loop costs no call:
+```embr-run
+sq(x) = x * x
+hyp(a, b) = sq(a) + sq(b)
+
+local total = 0
+for i in [1, 2, 3]
+    total += sq(i)
+end
+print(total, hyp(3, 4))
+local f = sq
+print(f(5))
+```
+```output
+14 25
+25
+```
+what to know:
+
+- the function is still defined as a variable, so it can be passed around, called through another name and replaced. only a call that names it directly, in the same file and after the declaration, is written out. a call through a copy, or from another file, is an ordinary call.
+- each argument is worked out once, left to right, as in an ordinary call. a parameter with a written type is checked when the call runs.
+- it only happens for a top-level function with plain parameters (no `...`, optional ones or `arr<T>`), no return type, no function value or `&` argument inside, and an expression of up to 40 nodes. anything else is an ordinary function, with no error.
+- the name must be bound once in the whole file. if the file also assigns it, or uses it as a parameter or variable anywhere, or the expression reads a name that some function or block binds, those calls stay ordinary ones, so the answer is the same as without it.
+- a function that calls itself is written out once, the inner call is an ordinary call. an error inside the expression shows the line of the expression, and the call does not appear in the stack trace.
+
+**`const`** names a value that is worked out when the script is compiled:
+```embr-run
+const WIDTH = 8
+const AREA = WIDTH * 2 + 1
+const TITLE = "grid " + "demo"
+print(TITLE, WIDTH * AREA)
+```
+```output
+grid demo 136
+```
+a const is made of numbers, strings, other consts, `+ - * / %`, the bit operators on ints, comparisons, `!`, `and` and `or`, and calls of **pure** plugin functions with constant arguments. a pure function gives the same answer for the same arguments and changes nothing: `len`, `str`, `type`, the `str_*`, `math_*` (not the random ones), `unicode_*`, encoding and path string functions. its plugin has to be imported at the top of the file, so it is there when the file is compiled. anything else (a variable, another call, an int too big to fit, a division by zero) is a compile error that says why: "not a constant: 'math_random' is not a pure native, so a const can't call it". it goes at the top level of a file.
+
+```embr-run
+import "embrlib"
+import "str"
+const LABEL = str_upper("total") + ": " + str(len("abcd") * 2)
+print(LABEL)
+```
+```output
+TOTAL: 8
+```
+
+- every use of the name after the declaration is replaced by the value. so is any other expression made only of constants (`2 * 3 + 4` is the number `10`), const or not.
+- the name is still a variable at run time (other files that import this one can read it), and its type is the type of its value. assigning to it is an error (`embr check` says so too).
+- the use is only replaced when the name is bound once in the whole file. if a function or block also uses it as a parameter or variable, those uses stay variable reads, so the answer is the same as without `const`.
+- a call of a pure function is only worked out inside a `const`. the same call anywhere else runs when the script runs, as usual.
+
+**`const fn`** is a function the compiler copies into each call of it, with any statements in it:
+```embr-run
+const fn clamp(v, lo, hi)
+    if v < lo
+        return lo
+    elif v > hi
+        return hi
+    end
+    return v
+end
+print(clamp(15, 0, 10), clamp(-3, 0, 10), clamp(clamp(7, 0, 5), 2, 4))
+```
+```output
+10 0 4
+```
+it is a template, not a call:
+
+- the parameters and every name the body makes (locals, loop variables) are hidden local variables of the place it is copied to, so they never clash with the caller's names. each argument is worked out once, left to right.
+- a `return` jumps to the end of the copy, from inside blocks and loops too. falling off the end gives `0`, as a function does.
+- there is no frame of its own: no call depth, no line in the stack trace, and an error inside shows the line in the body.
+- it may hold `local`, assignments, `if`, `while`, `for`, `break`, `continue`, `return` and calls. it may not hold `try`, `import`, a nested function, a function value or a `&` argument, a `local` that unpacks, or a `const`. these are errors where it is declared, and so are a return type and `...`, optional or `arr<T>` parameters.
+- it can only change its own parameters and locals (`total += 1` yes, `some_global = 1` no, and neither does `list[i] = v` on a name it did not make).
+- it has to be at the top level of a file, and a body longer than about 150 nodes is an ordinary function. the same rules as for `name(x) = expr` decide whether a call is copied: the name must be bound once in the whole file, and the body must not read a name that some function or block binds. a call that is not copied (an argument count that does not match, a call from inside itself, a call through another variable or from another file) is an ordinary call of the same function, which is defined as usual.
 
 **`if` / `elif` / `else` / `end`**
 ```embr-run
@@ -105,7 +180,7 @@ a
 1
 ```
 
-**`return expr`** always needs a value (there is no bare `return`). a `return` at the top level (outside any `fn`), even inside a top-level `if`/`while`, ends the script (or module) quietly on both backends.
+**`return expr`** always needs a value (there is no bare `return`). a `return` at the top level (outside any `fn`), even inside a top-level `if`/`while`, ends the script (or module) quietly.
 
 **`try` / `catch` / `end`**
 ```embr-run
@@ -138,10 +213,31 @@ precedence, low to high (the parser is a pratt / precedence-climbing one):
 1. `or`
 2. `and`
 3. comparisons `== != > < >= <=`
-4. additive `+ -`
-5. multiplicative `* / %`
+4. bitwise or `|`
+5. bitwise xor `^`
+6. bitwise and `&`
+7. shifts `<< >>`
+8. additive `+ -`
+9. multiplicative `* / %`
 
-all binary operators except `and`/`or` are left-associative. unary prefix `-` and `!` bind tighter than any binary operator.
+all binary operators except `and`/`or` are left-associative. unary prefix `-`, `!` and `~` bind tighter than any binary operator.
+
+**bit operators.** `&`, `|`, `^`, `<<`, `>>` and the prefix `~` work on **ints** (64 bit, two's complement) and give an int. a float, a string or any other value is an error, and so is a shift count outside 0 to 63. `<<` wraps (`1 << 63` is the smallest int, it does not turn into a float the way `*` does), `>>` keeps the sign (`-16 >> 2` is `-4`). they bind tighter than a comparison, as in Python and unlike C, so `x & 1 == 0` is `(x & 1) == 0`. the type checker refuses a float or a string where it can see one, and leaves a `num` (which might be an int) to the run time. a typed pointer can take part through `__<tag>_band`, `bor`, `bxor`, `shl`, `shr` and `bnot`, see [the type system](type-system). the results of `==`, `<`, `!` and the like are the ints `1` and `0`, so `(a == b) << 2` works and `flags | (x > 3)` too.
+```embr-run
+import "embrlib"
+flags = (1 << 0) | (1 << 5)
+print(flags, flags & 32 == 32, ~flags, -16 >> 2)
+print(2 + 3 << 1, 1 | 2 & 3)
+```
+```output
+33 1 -34 -4
+10 3
+```
+`>>` is lexed as two `>`, because `arr<arr<int>>` has to close two types. a `>` right after a `>` where an operator is expected is a shift, whatever sits between them, and `embr fmt` writes them together.
+
+**ranges.** `[a...b]` and `[a, b...c]` are arrays of whole numbers written as a range, with the **end included**: `[0...5]` is `[0, 1, 2, 3, 4, 5]`, and `[0, 2...10]` steps by the difference of the first two numbers, `[0, 2, 4, 6, 8, 10]`. going down needs a step (`[10, 8...0]`; `[5...0]` is empty, and so is a range whose end is on the wrong side). the numbers can be any expressions that give whole numbers (`[0...len(a) - 1]`). equal first two numbers (a step of zero) or a fraction is an error.
+
+a range is a real array, but it does not build its elements until something needs the list. a `for` loop over it, `len`, and `r[i]` work from the three numbers it is made of, so `for i in [0...1000000000]` takes no memory and `r = [0...100000000000]` is fine as long as only those are used. changing it (`r[0] = 1`, `push`) or anything else that needs the list builds it, and a range with more than 268 million elements refuses to (an error you can catch). `range(a, b)` from embrlib is a range too when its arguments are whole numbers, but its end is not included.
 
 **Postfix chain**: call, index and dot access all work on any primary expression and can be chained:
 ```
@@ -193,24 +289,28 @@ print(grid)
 
 `&` takes a variable or an element of one (`&a`, `&a[i]`, `&a["k"][0]`) and only works as a direct argument of a call. it is not a value: you can't store it, return it or pass it on. the callee has to be a native with an in-out parameter in that position (`append`, `insert`, `remove_at`, `remove_last`, `remove_key`). leaving the `&` off, or adding it where the parameter isn't in-out, is an error. an element has to exist already (`&a[10]` on a short array raises). `b = a` still copies, so a change through `&a` never shows up in `b`.
 
-### sandbox mode (`--sandbox`, `--allow-plugins`, `--no-plugins`)
+### sandbox mode (`--sandbox`, `--deny-caps`, `--allow-plugins`, `--no-plugins`)
 
-a plugin import allow-list, for running scripts you don't fully trust (configs, embedded scripting):
+for running scripts you don't fully trust (configs, embedded scripting). every plugin says which **capabilities** it needs, and the host says which it denies. the capabilities are `filesystem`, `network`, `process` (starting programs, exiting), `env` (environment variables, the working folder), `threads` and `native` (loading foreign code). `embr plugins` lists what each installed plugin needs.
 
 | flag | effect |
 |---|---|
-| `--sandbox` | allow only the plugins that cannot reach the outside world - `embrlib str unicode json csv encoding regex embrmath table time path random embrmeta embrtypes gc coroutine` - and turn off embrlib's file natives (`load_file`, `write_file`, `append_file`). Denied: `os fs http ffi parallel async` |
-| `--allow-plugins=a,b` | exactly this list (embrlib's file natives stay on, unless combined with `--sandbox`/`--no-plugins`) |
+| `--sandbox` | deny every capability: a plugin that needs any of them is refused, whatever its name. that leaves `embrlib str unicode json csv encoding regex embrmath table vec time path random embrmeta embrtypes gc coroutine`, and embrlib's file natives (`load_file`, `write_file`, `append_file`) are turned off |
+| `--deny-caps=a,b` | deny just these, for example `--deny-caps=network` keeps files and processes but refuses `http`. denying `filesystem` also turns embrlib's file natives off. plugins load only from the places the host controls, like `--sandbox` |
+| `--require-signed` | does not restrict anything by itself: it refuses a [package](package-format) that is not signed by a key you trust (`embr trust`), whatever else is allowed |
+| `--allow-plugins=a,b` | exactly this list of names (embrlib's file natives stay on, unless combined with `--sandbox`/`--no-plugins`). combine it with `--deny-caps` to also check capabilities |
 | `--no-plugins` | no plugin may be imported at all (only the core language and the CLI's own `print`/`ast`/`lex`) |
 
-the check happens in **one place**, `importNativePlugin()` (`core/module.h`), which both backends call. a denied import raises a normal, catchable error (`plugin "os" is not allowed in this sandbox (allowed: ...)`).
+a plugin is checked **before any of its code runs**: embr reads the description the plugin exports, and refuses it if it needs a denied capability. a C++ plugin that does not describe itself cannot be checked, so a host that denies any capability refuses it too. a plugin built with another compiler or standard library than embr is refused with a message that names both.
+
+the check happens in **one place**, `importNativePlugin()` (`core/module.h`), which every backend calls. a denied import raises a normal, catchable error (`plugin "os" is not allowed in this sandbox: it needs process, env`).
 these side doors are closed, and `tests/sandbox_smoke.sh` covers each one (it also checks, by mutation, that the tests fail when the check is bypassed):
 
 - **only bare names** are accepted (`import "./json"`, `"../plugins/os"`, `"/tmp/x/json"` and `"json.so"` are refused), so a script can't choose *which file* gets loaded
 - **trusted locations only**: a restricted policy loads from the executable's directory and `EMBR_PATH` (both under the host's control). it never searches the script's directory or the cwd, where someone could have planted a library with the same name
-- **script modules** (`import "x.embr"`, `load_module`) run under the same policy, so a module can't import a denied plugin
+- **script modules** (`import "x.embr"`, `load_module`) run under the same policy, so a module can't import a denied plugin. a module is also checked **before it runs**: embr reads its `__module__` and the plugins and modules it imports, and refuses one that needs a denied capability (`module "pkg" is not allowed in this sandbox: it needs network`), so none of its code runs. see [module system](module-system). a computed import (`import some_variable`) can't be read ahead of time, so it is caught at the import itself
 - **worker threads**: `parallel` and `async` copy the spawning script's policy into every worker `Interpreter` (and the async pool's cached workers are keyed by policy), so a script can't escape by spawning one
-- **embrlib file access** is refused under `--sandbox` (embrlib counts as a "pure" plugin, but it can otherwise read and write any file)
+- **embrlib file access** is refused under `--sandbox` or `--deny-caps=filesystem` (embrlib needs no capability, but its three file functions use `filesystem` when it is allowed, and can otherwise read and write any file)
 
 embedders use the same mechanism: set `interp.pluginPolicy` (`PluginPolicy` in `core/registry.h`) before running code.
 
@@ -218,11 +318,11 @@ embedders use the same mechanism: set `interp.pluginPolicy` (`PluginPolicy` in `
 
 ### `embr test`
 
-`embr test [--filter=TEXT] [PATH...]` runs script tests. `PATH` is a file or a directory (searched recursively for `test_*.embr` and `*_test.embr`, default `.`). each file is loaded into a **fresh** interpreter on the selected backend (`--vm`, sandbox flags apply). then every top-level function named `test_*` (only the ones containing `TEXT`, if you gave one) is called **on its own, in name order, inside its own try/catch**, so one failure never stops the rest. an optional `setup()` runs before each test and `teardown()` after it (also after a failed test). a file that fails to parse, or whose top level raises, counts as one failed test ("while loading"). the output is one `PASS`/`FAIL` line per test (a failure shows the error message and its call trace, see [error handling](error-handling)) and a `N passed, M failed` summary. exit status: `0` all passed, `1` any failure, `2` nothing to run or a bad path. the assertion helpers are in [`testing.embr`](module-testing-embr).
+`embr test [--filter=TEXT] [PATH...]` runs script tests. `PATH` is a file or a directory (searched recursively for `test_*.embr` and `*_test.embr`, default `.`). each file is loaded into a **fresh** interpreter on the selected backend (`--backend=NAME`, sandbox flags apply). then every top-level function named `test_*` (only the ones containing `TEXT`, if you gave one) is called **on its own, in name order, inside its own try/catch**, so one failure never stops the rest. an optional `setup()` runs before each test and `teardown()` after it (also after a failed test). a file that fails to parse, or whose top level raises, counts as one failed test ("while loading"). the output is one `PASS`/`FAIL` line per test (a failure shows the error message and its call trace, see [error handling](error-handling)) and a `N passed, M failed` summary. exit status: `0` all passed, `1` any failure, `2` nothing to run or a bad path. the assertion helpers are in [`testing.embr`](module-testing-embr).
 
 ### `embr check`
 
-`embr check FILE...` lexes, parses and (when the VM is compiled in) compiles each file **without running it and without loading plugins** (imports are not resolved). the parser recovers after an error, so several can be reported per file. each one is a plain-text line `file:line:col: kind: message`, made for editors and CI. exit status: `0` all files clean, `1` at least one error or unreadable file, `2` usage.
+`embr check FILE...` lexes, parses, type checks and (when the VM is compiled in) compiles each file **without running it**. a plugin the file imports by a literal name (`import "json"`) is loaded so calls to its functions are type checked like `embr FILE` does, but only from next to `embr` and `EMBR_PATH` (the same places `--sandbox` uses), never the file's own folder. a plugin that is only found there is not loaded, and calls to it are not checked. the parser recovers after an error, so several can be reported per file. each one is a plain-text line `file:line:col: kind: message`, made for editors and CI. exit status: `0` all files clean, `1` at least one error or unreadable file, `2` usage.
 from C++ you get the same list from `Parser::collectErrors(std::vector<EmbrError>*)`.
 
 ### `embr fmt`
@@ -231,7 +331,18 @@ from C++ you get the same list from `Parser::collectErrors(std::vector<EmbrError
 
 ### `embr lsp`
 
-`embr lsp` is a language server on stdin/stdout (JSON-RPC with `Content-Length` framing). it supports `initialize`, `shutdown`/`exit`, and full-text document sync (`didOpen`, `didChange`, `didClose`), and answers each change with `textDocument/publishDiagnostics` carrying the same errors `embr check` finds. columns are converted from bytes to UTF-16 units, as the protocol wants. other requests get `method not found`. hover and go-to-definition are not implemented.
+`embr lsp` is a language server on stdin/stdout (JSON-RPC with `Content-Length` framing). it supports `initialize`, `shutdown`/`exit`, and full-text document sync (`didOpen`, `didChange`, `didClose`), and answers each change with `textDocument/publishDiagnostics` carrying the same errors `embr check` finds. columns are converted from bytes to UTF-16 units, as the protocol wants. other requests get `method not found`.
+
+it also answers questions about names:
+
+- `textDocument/definition`: where a name is made. this follows the scoping rules (see [scoping and closures](scoping-and-closures)): a `local` belongs to its block, a plain `x = 1` inside a function assigns an `x` that an enclosing function or the top level already has, and otherwise makes a name for that function, and a function can call one defined further down the file.
+- `textDocument/references`: every place in the file the same thing is used. a `local total` inside a function is not the top-level `total`, a plain `total = 9` there is (it assigns the global that exists).
+- `textDocument/rename` (and `prepareRename`): renames a name made in this file, everywhere it is used in this file. it refuses a builtin, a keyword, a name that is already used where the renamed one is seen (that would change what the code means), and any rename while the file has errors. a file that imports this one keeps the old name.
+- `textDocument/hover`: a function's signature (`fn add(a: int, b) -> int`), a parameter with its type, or the line that makes a variable. for a builtin, a function from an imported plugin or one from an imported script module it shows the signature and where it comes from (`builtin`, `plugin json`, `from util.embr`).
+- `textDocument/completion`: the names you can use at the cursor, the builtins, the functions of each plugin the file imports by a literal name, the names of imported script modules, and the keywords. nothing is offered after a `.` (that is a map key). while a function does not parse, its names come from the last version of the file that did.
+- `textDocument/documentSymbol`: the outline, top-level functions (with the functions inside them) and top-level names.
+
+to list a plugin's functions the server loads it, but only from the trusted places `--sandbox` uses (next to the `embr` binary and `EMBR_PATH`), never from the file's folder or the current directory. no script code runs.
 
 ### parser limits
 
@@ -258,3 +369,5 @@ after a parse error the parser resynchronizes and carries on (and resets its loo
 | `fn` / `func` / `function` | `Callable`               |
 | `ptr` / `pointer`     | `Pointer`                     |
 | `any`                 | anything                     |
+
+`arr` and `map` can say what they hold, in angle brackets: `arr<int>`, `map<str>`, `arr<arr<float>>` (see the [type system](type-system), element types). only `arr` and `map` take one, and the closing `>` must not touch an `=`, because `>=` is one token.

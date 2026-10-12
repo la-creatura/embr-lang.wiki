@@ -8,7 +8,7 @@
 |---|---|
 | `table() -> ptr` | new empty table handle |
 | `table_set(t, key, value)` | |
-| `table_get(t, key) -> any` | raises `"key not found: <repr>"` if absent |
+| `table_get(t, key) -> any` | raises `"key not found: <repr>"` if absent. `t[key]` does the same, `t[key] = x` is `table_set`, and `for pair in t` loops over the `[key, value]` pairs (the `__table_handle_index`, `_setindex` and `_iter` dunders) |
 | `table_has(t, key) -> num` | 1/0 |
 | `table_delete(t, key) -> num` | 1 if removed, 0 if absent (no-op) |
 | `table_len(t) -> num` | |

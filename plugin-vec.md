@@ -2,7 +2,7 @@
 
 > native plugin; `import "vec"`. Part of the [plugin reference](plugin-reference).
 
-embr's own arrays are values: every read, write or `push` copies the whole array, so building or updating a big one costs O(n) per step. a `vec` is a handle (a `vec.handle` pointer), so copies of it share the same elements, and every call below except the bulk ones is O(1). `plugins/vec/vec.h` holds the data layout, so another plugin can read a vec with a plain `#include` (no runtime link).
+embr's own arrays are values: a copy is cheap (the data is shared until someone writes), but a write to an array that another variable or argument still holds copies the whole array, and a `push` that returns a new array does too unless it is the `a = push(a, x)` form. a `vec` is a handle (a `vec.handle` pointer), so copies of it share the same elements, and every call below except the bulk ones is O(1). `plugins/vec/vec.h` holds the data layout, so another plugin can read a vec with a plain `#include` (no runtime link).
 
 | function | notes |
 |---|---|
@@ -48,6 +48,6 @@ print(vec_to_array(v))
 
 **good to know**
 - `b = a` makes `b` the same vec. an array stored *in* a vec is a value as usual: `vec_get(v, 0)` gives you a copy.
-- there is no `v[i]` syntax and no `for x in v`. use `vec_get`/`vec_set` and `vec_each_do`, or `for x in vec_to_array(v)`.
+- `v[i]`, `v[i] = x` and `for x in v` work (the `__vec_handle_index`, `_setindex` and `_iter` dunders, see [type system](type-system)), with the same bounds errors as `vec_get`/`vec_set`. `for x in v` loops over a copy of the elements. `vec_each_do` is the one that sees changes made while it runs.
 - not synchronized, so use a vec from one thread.
 - `vec_push`, `vec_insert` and `vec_extend` stop at the same 256M element limit as other natives that build arrays.

@@ -2,6 +2,8 @@
 
 > native plugin; `import "fs"`. Part of the [plugin reference](plugin-reference).
 
+**capabilities.** needs `filesystem`.
+
 relative paths resolve against `interp.scriptDir` if it's set, else the cwd (same as `embrlib`'s `write_file`/`append_file`).
 
 | function | notes |

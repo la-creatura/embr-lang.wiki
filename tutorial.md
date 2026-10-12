@@ -2,7 +2,7 @@
 
 this is the walk-through for someone who just wants to write a script. it sits between the
 [README](https://github.com/la-creatura/embr-lang#readme) (the pitch) and the reference pages (start at [home](home)). every
-`embr-run` block below is executed by the test suite on both backends, so what you read here is what
+`embr-run` block below is executed by the test suite on every backend, so what you read here is what
 the interpreter really prints.
 
 to follow along, save a snippet as `try.embr` and run
@@ -58,7 +58,7 @@ print(b)
 ### no true, false or nil
 
 there is no boolean or nil type in the core, on purpose (the [type system](type-system) page has the reasoning).
-comparisons give `1` or `0`, and zero, empty strings, empty arrays and empty maps count as false in
+comparisons give the ints `1` and `0`, and zero, empty strings, empty arrays and empty maps count as false in
 an `if`.
 
 ```embr-run
@@ -81,9 +81,11 @@ if you really want `true`, `false` and `nil` (json needs them for `null`), `impo
 
 ## 2. variables and functions
 
-assigning to a name creates it. if the name already exists in an enclosing scope, the assignment
-changes that one. a name first assigned inside a function belongs to that one call: it does not leak
-out to the caller or the globals, and recursive calls don't share it.
+assigning to a name creates it. if the name already exists in an enclosing scope (a function the
+code is written inside, or a global), the assignment changes that one. a name first assigned inside a
+function belongs to that one call: it does not leak out to the caller or the globals, and recursive
+calls don't share it. a function can't see its caller's variables either, only its own, the ones around
+where it was written, and the globals. pass a value as an argument to hand it over.
 
 ```embr-run
 counter = 10
@@ -122,7 +124,7 @@ print(apply_twice(square, 3))
 81
 ```
 
-parameters and results can carry types. a wrong type raises an error instead of limping on:
+parameters and results can carry types. a wrong type is an error instead of limping on. when embr can see the mistake from the code alone, such as `area("three", 4)` here, it stops before the script runs. when the type of the value is not known until the script runs (here it is held as `any`), the check happens then and you can catch it:
 
 ```embr-run
 fn area(w: num, h: num) -> num
@@ -130,8 +132,9 @@ fn area(w: num, h: num) -> num
 end
 print(area(3, 4))
 
+local any word = "three"
 try
-    area("three", 4)
+    area(word, 4)
 catch e
     print("rejected")
 end
@@ -349,15 +352,15 @@ every plugin has a page, and the [plugin reference](plugin-reference) lists them
 
 ## 8. the vm and friends
 
-embr has two ways to run a script. the tree-walker is the default and the simplest. the bytecode vm
-is faster on loops and calls, and is needed for coroutines:
+embr runs a script on a bytecode vm. `embr --version` lists the backends your build has (today
+just the vm, which is the default and the one coroutines need), and `--backend=NAME` picks one:
 
 ```bash
-embr script.embr          # tree-walker
-embr --vm script.embr     # vm
+embr script.embr
+embr --backend=vm script.embr
 ```
 
-both print the same thing for the same script. if they don't, that is a bug worth reporting.
+the exit status is `0` when the script runs to the end and `1` when it raises an error that nothing caught (or the file can't be read), so it works in shell scripts and ci. the same goes for a compiled `.vmbr` script.
 
 a few more commands you will want:
 
@@ -371,5 +374,5 @@ embr --sandbox script.embr  # refuse plugins that touch files, processes or the 
 ## where next
 
 - `examples/*.embr` in the repo are small complete programs, each with its expected output
-- the reference pages for the exact rules (start at [home](home): scoping, equality, modules, both backends)
+- the reference pages for the exact rules (start at [home](home): scoping, equality, modules, backends)
 - [writing plugins](writing-plugins) to add your own functions in C++

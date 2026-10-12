@@ -2,6 +2,8 @@
 
 > script module; `import "testing.embr"`. Part of the [script modules](script-modules).
 
+**capabilities.** needs none. declared in its `__module__`, see [module system](module-system).
+
 `import "testing.embr"` (it imports `embrlib` and `str` itself). every assertion raises an ordinary error whose message says what was expected, and takes optional trailing message parts that get added in parentheses.
 
 | function | notes |

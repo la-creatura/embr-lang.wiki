@@ -8,9 +8,9 @@ this page is only "what are the pieces and how do they connect".
 ## the one-paragraph version
 
 a script is text. the **lexer** cuts it into tokens, the **parser** turns the tokens into a tree
-(the **AST**), and then one of two **backends** runs that tree: the **tree-walker** walks it
-directly, the **VM** first compiles it to a flat list of instructions and runs those. both
-backends use the same **Interpreter**, which holds the global variables and knows how to load
+(the **AST**), and then a **backend** runs that tree. today the only backend is the **VM**, which
+first compiles the tree to a flat list of instructions and runs those. the backend uses the
+**Interpreter**, which holds the global variables and knows how to load
 **plugins**. a plugin is a shared library (`.so`) that adds native functions to the script's
 world. almost everything useful (strings, files, json, http...) is a plugin.
 
@@ -25,37 +25,38 @@ script text
     v
  Parser           core/parser.h       tokens -> AST (core/ast.h)
     |
-    +--------------------------+
-    v                          v
- tree-walker               Compiler            backends/vm.h
- (Runner)                  AST -> instructions
- backends/tree_walker.h        |
-    |                          v
-    |                       VmRunner            runs the instructions
-    |                          |
-    +------------+-------------+
-                 v
-            Interpreter       core/registry.h   globals, plugin loading, call-depth guard
+    v
+ Compiler         backends/vm.h      AST -> instructions
+    |
+    v
+ VmRunner         backends/vm.h      runs the instructions
+    |
+    v
+ Interpreter      core/registry.h    globals, plugin loading, call-depth guard
 ```
 
-`runSource(text, interp)` does the whole thing. there is one for each backend
-(`embr::runSource` for the tree-walker, `embr::vm::runSource` for the VM). the CLI
-(`src/cli.cpp`) picks one with `--vm`, and everything else (REPL, `embr test`, `embr pkg`) goes
-through that same choice.
+`runSource(text, interp)` does the whole thing. `embr::runSource` runs on the default backend and
+`embr::vm::runSource` names the VM. the CLI (`src/cli.cpp`) takes `--backend=NAME`, and everything
+else (REPL, `embr test`, `embr pkg`) goes through that same choice. the AST is only needed until the
+compiler is done with it, so it is thrown away after compiling.
 
 ## where things live
 
 | folder | what is in it |
 |---|---|
-| `include/embr/core/` | everything both backends share: values, types, lexer, parser, AST, the Interpreter, module/plugin loading, `invoke()` |
-| `include/embr/backends/` | `tree_walker.h` and `vm.h`. each one switches itself off unless its `EMBR_WITH_*` flag is set |
+| `include/embr/core/` | everything a backend shares with the others: values, types, lexer, parser, AST, the Interpreter, module/plugin loading, `invoke()` |
+| `include/embr/backends/` | `vm.h`. each backend switches itself off unless its `EMBR_WITH_*` flag is set |
 | `plugins/<name>/` | one native plugin per folder, built to `bin/<platform>/plugins/<name>.so` |
+| `include/embr_plugin.h` | the plain C interface for writing a plugin in C, see [writing plugins](writing-plugins). its host side is `core/cplugin.h` |
 | `modules/` | plugins written in embr itself (`ffi.embr`, `parallel.embr`, `pkg.embr`, `testing.embr`) |
-| `src/cli.cpp` | the `embr` program: argument parsing, REPL, `embr test`, `embr check`, `embr pkg` |
-| `src/fmt.h`, `src/lsp.h` | the formatter behind `embr fmt` and the language server behind `embr lsp`, both used only from `cli.cpp` |
+| `src/cli.cpp` | the `embr` program: argument parsing, REPL, `embr test`, `embr check`, `embr dis`, `embr compile`, `embr cache`, `embr pkg` |
+| `include/embr/backends/vm_disasm.h` | `disassemble()`, which prints compiled VM code for people to read (`embr dis`) |
+| `include/embr/backends/vm_bytecode.h` | the `.vmbr` helpers: save and load a compiled script, prefer a cached file, clean a cache folder |
+| `include/embr_c.h`, `src/embr_c.cpp` | the plain C interface for programs that embed embr from C or another language (`libembr_c`). one `VmRunner` per state, every C++ error turned into a return code and a message |
+| `src/fmt.h`, `src/lsp.h`, `src/lsp_index.h` | the formatter behind `embr fmt` and the language server behind `embr lsp`, all used only from `cli.cpp`. `lsp_index.h` walks the parsed file and records where each name is made and used |
 | `tests/` | one small test program per plugin/subsystem, plus script tests and smoke scripts |
-| `examples/` | small runnable scripts. each has a `.out` file and runs under CTest on both backends |
-| `tools/` | amalgamation script, fuzzers, benchmarks, the docs example checker, editor grammar check |
+| `examples/` | small runnable scripts. each has a `.out` file and runs under CTest on every backend |
+| `tools/` | amalgamation script, fuzzers, benchmarks, coverage report, the docs example checker, editor grammar check |
 
 ## the single header
 
@@ -65,8 +66,8 @@ as one file: `#include <embr/embr.h>`. at build time `tools/amalgamate.py` glues
 `embr` program, every plugin, every test) includes that generated file. edit the pieces under
 `include/embr/`, never the generated file.
 
-the backends are chosen here too. the CMake options `EMBR_WITH_TREE_WALKER` and `EMBR_WITH_VM`
-become `#define`s at the top of the generated header.
+the backends are chosen here too. the names in the CMake list `EMBR_BACKENDS` become `#define`s
+(`EMBR_WITH_VM`) at the top of the generated header.
 
 ## values
 
@@ -76,11 +77,11 @@ every value in a script is a `Value` (`core/value.h`). it holds exactly one of s
 |---|---|
 | number (float) | `double` |
 | int | `int64_t` |
-| string | `std::string` (just bytes) |
-| array | vector of `Value` |
-| map | string -> `Value` |
+| string | shared, immutable bytes (copy on write) |
+| array | shared vector of `Value` (copy on write) |
+| map | shared string -> `Value` table (copy on write) |
 | callable | a native function or a script function |
-| pointer | `TypedPtr`: a raw pointer plus a tag string, optionally owning what it points to |
+| pointer | `TypedPtr`: a raw pointer plus an interned tag, optionally owning what it points to |
 
 there is deliberately **no boolean and no nil type**. things like `true`, `false` and `nil` are
 tagged pointers made by the `embrtypes` plugin (the reason is in that file's header and on the
@@ -107,22 +108,23 @@ a native with an in-out parameter must keep the value's type and must not run sc
 `Param::io(...)` is in-out; the call fails if the `&` is missing or is on any other parameter. script functions
 can't have in-out parameters yet.
 
-the same primitives are what the VM's `INDEX_SET_VAR` and `APPEND_ARR` use, and the tree-walker's `a[i] = x`
-and `a = push(a, x)` fast paths, so a plain variable is changed where it lives instead of on a copy.
+the same primitives are what the VM's `INDEX_SET_VAR` and `APPEND_ARR` use, so a plain variable is changed
+where it lives instead of on a copy.
 
 ## scopes, variables and closures
 
 variables live in a `Scope`, which is just a map from name to `Value`. the Interpreter keeps a
-stack of scopes; the bottom one is the globals.
+stack of scopes; the bottom one is the globals. inside a function the VM keeps locals in plain slots
+that the compiler numbered, so a read doesn't look anything up by name.
 
-a **closure** is a function that remembers the variables around it. when a function value is
-created, embr grabs the scopes it can see into a `CaptureFrame`. the important part is that those
-are the *same live scopes*, not copies, so two closures made in the same place see each other's
-changes (a counter's `increment` and `get` share one count). both backends do this, in slightly
-different ways: the tree-walker looks through the Interpreter's scope stack, the VM looks through
-its own call frames.
+a **closure** is a function that remembers the variables around it. a local that an inner function
+uses lives in a `Cell` (one variable, a value and a flag), and the closure holds the cells it uses.
+the cells are the *same live ones*, not copies, so two closures made in the same place see each
+other's changes (a counter's `increment` and `get` share one count). a function only sees the cells
+of the functions it was written inside, plus the globals. it never sees the locals of whoever called it.
+a cell is made when its variable is defined, so every pass of a loop gets its own loop variable.
 
-consequence: a closure holds the scope that holds the closure, which is a reference cycle that
+consequence: a closure holds the cell that holds the closure, which is a reference cycle that
 reference counting alone can't free. the Interpreter's destructor breaks these cycles when the
 program ends, and the opt-in `gc` plugin can break them while the program runs.
 
@@ -131,8 +133,6 @@ program ends, and the opt-in `gc` plugin can break them while the program runs.
 `core/registry.h`. one per running script (the CLI makes one for the whole process). it owns:
 
 - the scope stack (globals and everything nested)
-- every parsed AST, kept for as long as the Interpreter lives, because a function value points
-  into its AST and may be called long after the code that created it finished
 - the open plugin libraries, closed again in the destructor
 - the **call-depth guard**: recursion deeper than 1000 raises a normal catchable error instead of
   crashing the process
@@ -141,27 +141,24 @@ program ends, and the opt-in `gc` plugin can break them while the program runs.
 plugins talk to the Interpreter through `bind()` / `bindSig()`, which add a native function to the
 globals.
 
-## the two backends
+## backends
 
-|  | tree-walker | VM |
-|---|---|---|
-| how it runs | recursive C++ calls that mirror the AST | compiles to instructions, one loop runs them |
-| good at | simple, portable, easy to embed | speed (several times faster on call-heavy code, see `tools/bench/README.md`) |
-| code | `backends/tree_walker.h`, class `Runner` | `backends/vm.h`, classes `Compiler` and `VmRunner` |
-| extra | none | can pause and resume (`YIELD`), which the `coroutine` plugin builds on |
+the VM is `backends/vm.h`: a `Compiler` that turns the AST into instructions and a `VmRunner` whose
+loop runs them. it can also pause and resume (`YIELD`), which the `coroutine` plugin builds on. the
+details are on the [execution backends](execution-backends) page. there used to be a second backend
+that walked the AST directly (the tree-walker). it was removed because it had become the
+de facto spec, which held back the VM and the plugin interface, and because every feature had to be
+written twice.
 
-they are meant to behave identically. when they don't, it's a bug, and a very common kind of bug
-in this project. that is why the tests run every suite on both backends and why the first thing to
-do for a weird bug is run the same script with and without `--vm`.
+the code that has to pick a backend is small on purpose, so another one (a JIT, say) can be added
+next to the VM. see "adding a backend" on the execution backends page.
 
 ### `invoke()`: how native code calls a script function
 
 a plugin sometimes needs to call back into script code (`sort` with a comparator, an async
 callback, a worker). it must not care which backend is running, so it calls `embr::invoke()`
 (`core/invoke.h`). `invoke()` looks at the function it was given: a native function is just
-called, a function the VM compiled gets a `VmRunner`, one that only has an AST body gets a tree-walker
-`Runner`. that is also why a function made by one backend can be called from the other, as long
-as both are compiled in.
+called, and a script function carries the compiled form its backend made, so that backend runs it.
 
 ## plugins
 
@@ -175,7 +172,7 @@ EMBR_PLUGIN { interp->bind("hello_answer", ...); }
 `import "name"` in a script ends up in `importNativePlugin()` (`core/module.h`). it is the one place
 that: checks the sandbox policy, looks for `name.so` in the usual places (the script's folder, the
 folder of the `embr` binary and its `plugins/`, each `EMBR_PATH` entry, the current folder), opens
-it, calls `embr_register`, and remembers the handle so it can close it later. both backends call
+it, calls `embr_register`, and remembers the handle so it can close it later. every backend calls
 this same function.
 
 `import "name.embr"` loads a script module instead. same search, but the file is run and its
@@ -190,27 +187,43 @@ most scripts start with `import "embrlib"`.
 
 ## the sandbox
 
-`--sandbox`, `--allow-plugins=a,b` and `--no-plugins` set a `PluginPolicy` on the Interpreter.
+`--sandbox`, `--deny-caps=a,b`, `--allow-plugins=a,b` and `--no-plugins` set a `PluginPolicy` on the Interpreter. a plugin says which capabilities it needs (filesystem, network, process, env, threads, native) in the description it exports, and the policy denies some of them.
 `importNativePlugin()` enforces it (only bare plugin names, only from the binary's own folder and
 `EMBR_PATH`), and the `parallel` and `async` plugins copy it into the workers they start. it is an
 **import allow-list**, not a real sandbox: nothing limits cpu, memory or time. details on the
 [syntax](syntax) page (sandbox mode).
+
+`embr plugins` and `embr plugin NAME` print what each plugin says about itself, the `embrmeta` plugin gives a script the same,
+and the language server shows a function's doc line on hover. all of them read one description per plugin (`core/plugininfo.h`,
+`core/describe.h`), see [writing plugins](writing-plugins).
+
+a script module describes itself too, with a `__module__` map written out at the top of the file (`core/modinfo.h`). embr reads it from the
+parsed file without running anything, and works out the capabilities the module needs from the plugins and modules it imports. `embr module`,
+`embr modules`, `meta_module` and the editor hover show it, and the loader refuses a module that needs a denied capability before it runs.
+see [module system](module-system).
 
 ## concurrency, three separate ideas
 
 - `parallel`: real threads, one fully separate Interpreter per thread, talking only through
   channels (and an optional shared table).
 - `async`: futures on a shared thread pool, built on the same isolation idea.
-- `coroutine`: no threads at all. one thread, cooperative, VM only, shares the same Interpreter.
+- `coroutine`: no threads at all. one thread, cooperative, VM only (a backend added later would need to pause and resume too), shares the same Interpreter.
+
+### reference counts and threads
+
+a string, array, map, function or pointer value is a counted box, and copying a value only adds one to the count. adding one with a locked instruction is slow, and most programs never use a second thread, so a box counts with plain loads and stores until it is **marked shared**. after that its count is atomic, for good.
+
+the rule: **a value must be marked with `Value::markShared()` before another thread can reach it.** it marks the value and everything inside it, every time (a box that is already marked may have been given new elements since). the places that do it today are `channel_send` and `channel_try_send`, the `extra_args` of `worker_spawn`, `shared_table_set` and `shared_table_update`, and the argument and the result of `async_spawn`. if you add another place where a value goes from one thread to another, mark it there. leaving it out is a silent data race on a count, not an error. the test `channel_send: one value kept by the sender...` in `tests/parallel_test.cpp` is built to fail under ThreadSanitizer when a mark is missing (see AGENTS.md for how to run it).
 
 ## tests and tools
 
 - `tests/<name>_test.cpp` + `tests/harness.h`: one test program per plugin/subsystem. CTest
-  registers each twice, `<name>_tw` (tree-walker) and `<name>_vm`.
+  registers each once per backend, `<name>_<backend>` (today just `<name>_vm`).
 - `tests/script_tests/`: tests written in embr, run by `embr test`.
-- `examples/*.embr`: golden-output programs, also run on both backends.
-- `tools/fuzz`: feeds mutated or generated programs to the frontend and both backends and compares.
-- `tools/bench`: timing on both backends.
+- `examples/*.embr`: golden-output programs, also run on every backend.
+- `tools/fuzz`: feeds mutated or generated programs to the frontend, the formatter, the VM and some plugins, and watches for crashes and hangs.
+- `tools/bench`: timing, and a guard that compares this commit with an older build.
+- `tools/coverage`: which lines the tests never reach. builds a copy of the tree with `--coverage` and writes an html page per file.
 - build output of **every** preset goes to the same `bin/<platform>/`, so building one preset can
   silently replace another's binaries. if a run looks wrong in a way that smells like "the wrong build", run `embr --version` first, it prints which build directory made the binary and which backends it has. to fix it, delete `bin/<platform>/embr`, the `tests/test_*` binaries and `plugins/*.so`, and rebuild the preset you want.
 
@@ -218,10 +231,9 @@ most scripts start with `import "embrlib"`.
 
 | you want to... | start here |
 |---|---|
-| add or change a syntax rule | `core/lexer.h` / `core/parser.h` / `core/ast.h`, then **both** backends |
+| add or change a syntax rule | `core/lexer.h` / `core/parser.h` / `core/ast.h`, then the compiler in `backends/vm.h` |
 | add a native function | the matching `plugins/<name>/<name>.cpp`, then its `Plugin-<name>` wiki page |
 | add a new plugin | [writing plugins](writing-plugins), `plugins/CMakeLists.txt`, a `tests/<name>_test.cpp` |
-| understand a wrong result on only one backend | run with and without `--vm`; compare `tree_walker.h` and `vm.h` for that feature |
 | understand a crash with closures or modules | `core/value.h` (`CaptureFrame`), `core/registry.h` (scopes), [scoping and closures](scoping-and-closures) and [module system](module-system) |
 | change what `import` can load | `core/module.h` (`importNativePlugin()`, the search order) |
 | change the CLI | `src/cli.cpp` |
@@ -229,7 +241,7 @@ most scripts start with `import "embrlib"`.
 ## small glossary
 
 - **AST**: the tree the parser builds. every statement and expression is a node.
-- **backend**: the thing that executes a program (tree-walker or VM).
+- **backend**: the thing that executes a program (today the VM).
 - **chunk**: one compiled function body in the VM (a list of instructions plus a string table).
 - **closure**: a function plus the variables it captured.
 - **opcode / instruction**: one VM step, like `ADD` or `CALL`.

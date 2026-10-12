@@ -2,7 +2,9 @@
 
 > native plugin; `import "parallel"`. Part of the [plugin reference](plugin-reference).
 
-fully isolated `Interpreter`s (one per worker thread) that only talk through explicit, internally-synchronized primitives: channels for passing messages, plus an opt-in `shared_table` for when you really want shared mutable state. **nothing here makes an existing Interpreter/Runner safe to call from several threads.** every worker gets its own private `Interpreter`, like a separate `embr` process would.
+**capabilities.** needs `threads`.
+
+fully isolated `Interpreter`s (one per worker thread) that only talk through explicit, internally-synchronized primitives: channels for passing messages, plus an opt-in `shared_table` for when you really want shared mutable state. **nothing here makes an existing Interpreter/VmRunner safe to call from several threads.** every worker gets its own private `Interpreter`, like a separate `embr` process would.
 
 ```
 import "parallel"
@@ -21,6 +23,7 @@ worker_join(w)
 | `channel_send(ch, value)` | raises if `value` isn't cross-thread-safe (see below) |
 | `channel_recv(ch) -> any` | blocks; raises `"channel closed"` once closed **and** drained |
 | `channel_try_recv(ch) -> [found: num, value: any]` | non-blocking |
+| `channel_try_send(ch, value) -> 1 or 0` | non-blocking. gives 0 (and sends nothing) when a channel made with a capacity is full right now. `channel()` has no limit; `channel(n)` holds n values and `channel_send` waits for room, so use a capacity when a fast producer feeds a slow worker |
 | `channel_close(ch)` | wakes any blocked `recv`/`send` |
 | `channel_len(ch) -> num` / `channel_closed(ch) -> num` | |
 | `worker_spawn(module_path, fn_name, in_channel, out_channel, extra_args?: arr) -> ptr` | starts a thread with its own private `Interpreter`; loads `module_path` exactly like `import` (resolved relative to the *spawning* script's directory); loops `recv → fn_name(task, ...extra_args) → send(wrapped result)` until `in_channel` closes |

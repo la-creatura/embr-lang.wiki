@@ -3,6 +3,7 @@
 - [home](home)
 - [tutorial](tutorial)
 - [architecture](architecture)
+- [installing](installing)
 - [writing plugins](writing-plugins)
 
 **reference**
@@ -14,6 +15,7 @@
 - [scoping and closures](scoping-and-closures)
 - [error handling](error-handling)
 - [module system](module-system)
+- [packages (.pmbr)](package-format)
 - [execution backends](execution-backends)
 - [plugin binding API (for plugin authors)](plugin-binding-api)
 - [plugin reference](plugin-reference)

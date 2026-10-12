@@ -2,6 +2,8 @@
 
 > script module; `import "parallel.embr"`. Part of the [script modules](script-modules).
 
+**capabilities.** needs `threads` (it starts workers through the `parallel` plugin). declared in its `__module__`, see [module system](module-system).
+
 built on `plugins/parallel`'s raw channel and worker primitives (never on `async`, which is a separate model you can use on its own, see the [plugin reference](plugin-reference)).
 
 ```

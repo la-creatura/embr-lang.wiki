@@ -2,7 +2,7 @@
 
 > native plugin; `import "coroutine"`. Part of the [plugin reference](plugin-reference).
 
-lua-style coroutines built on the VM's own suspend/resume. this is a **different concurrency model** from `async`/`parallel`: one thread, cooperative, sharing the *same* `Interpreter` (globals, closures, plugin handles) as its creator. only one of {the main script, a resumed coroutine} runs at a time, and control only moves through `coroutine_resume`/`coroutine_yield`. **VM only:** the body has to be a script function the VM compiled, so the script must run with `--vm`. the plugin still imports under the tree-walker, but every `coroutine_*` call raises a clear error.
+lua-style coroutines built on the VM's own suspend/resume. this is a **different concurrency model** from `async`/`parallel`: one thread, cooperative, sharing the *same* `Interpreter` (globals, closures, plugin handles) as its creator. only one of {the main script, a resumed coroutine} runs at a time, and control only moves through `coroutine_resume`/`coroutine_yield`. **VM only:** the body has to be a script function the VM compiled. a native function, or one from a backend that can't pause and resume, raises a clear error.
 
 ```embr-run-vm
 import "coroutine"
