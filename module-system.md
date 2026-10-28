@@ -21,6 +21,8 @@ each candidate is tried with the platform's `dlopen` equivalent until one works.
 
 ### packages
 
+a plugin that is already loaded in this interpreter is not searched for again: a module in another folder that says `import "mylib"` after the entry script did gets the same one. a [worker](plugin-parallel) interpreter starts with no plugins, so each module a worker runs has to import what it uses.
+
 for a bare name like `import "mylib"`, a `mylib.pmbr` [package](package-format) is looked for in the same places as the plugin library, and wins over a loose `mylib.so`. it holds either a plugin or a script module, and the import runs whichever it holds. in a restricted host (`--sandbox`, `--deny-caps`) only the folders the host controls are searched, the same rule as for plugins.
 
 ### `.embr` script module loading

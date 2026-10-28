@@ -49,6 +49,10 @@ print(variadic(1, 2, 3))
 2
 ```
 
+**optional and in-out parameters** (aembr only): in a function that aembr compiles, a typed parameter can have a default, `fn f(a: int, b: int = 5)`, a number or a string written out, and only after the parameters without one. a call may leave those out. a parameter written `&n: int` is changed where the caller keeps it, and the call writes `f(&x)` with a variable. a function value cannot have either, a function written inside another cannot use the in-out parameter of the outer one, and an exported plugin function can have defaults but not in-out parameters. `embr` refuses both with an error when the file is compiled.
+
+**host values** (aembr plugins only): `fn f(v: host) -> host` takes the host's own value without copying it and gives a result that C text writes straight into the host. a `host` parameter is only good during the call, so it can only be passed on to another `host` parameter or named in C text, where `$v` is a `const EmbrValue*`, `$ctx` the host handle for the `embrp_` calls and `$out` the result slot of a function written `-> host`. it cannot be kept in a variable, array, closure or global, or used in an expression. `host` is not allowed in a program, in a function value, as a result of a `const fn` (it may take one, and use `$out` when it is called from a function that has `-> host`), as an optional parameter, or as the type of a variable or an element. `embr` refuses a function that uses it.
+
 **Function-assign sugar** (single-expression body)
 ```
 square(x) = x * x
@@ -204,6 +208,26 @@ import "plugins/" + name
 
 **Bare expression statement**: any expression used as a statement (usually a call).
 
+**const import**: `const import "path/to/file.embr"` puts the statements of another file here, as if they were written in place. it is the `#include` of embr: the file is read when the script is read (not when it runs), the path is relative to the file that has the `const import`, and it has to be a string written out (not computed). it works at the top level and inside functions and blocks, and a file can include others (a file that includes itself, or more than 16 deep, is an error). errors and line numbers inside the included statements point at the `const import` line. the compile cache (`--cache-dir`) notices when an included file changes.
+
+`const c import "path/to/file.c"` reads the file as text and makes it a C text statement (see below), as if it was written between `c """` and `"""`. `embr` refuses it like any C text. in aembr the C compiler's messages name the file and its own line numbers.
+
+`c file """ ... """` is C text for the whole C file instead of a block: a header, a helper function, a table. it has to be at the top level, it goes before everything aembr writes, and nothing in it is replaced. `const c file import "path/to/file.h"` reads it from a file. with these, a plugin can be written in aembr and do its work in C (`aembr plugin`).
+
+**C text** (for aembr): `c` and then text between three double quotes, as a statement of its own, in a function or at the top level:
+
+```
+fn add3(n: int) -> int
+    r = 0
+    c """
+        $r = $n + 3;
+    """
+    return r
+end
+```
+
+aembr, the compiler, puts the text into the C program it writes, in place and inside its own braces. `embr` cannot run it: a file with a `c` block is refused with an error when it is compiled. the text is not escaped, it ends at the next three quotes. `$name` is the C name of a variable of the function (or of the top level), and `$$` is a dollar sign. the text counts as native code: a file that has it needs the `native` capability, and `--deny-caps=native` refuses it. see `tools/aembr/DESIGN.md` in the source for what the C text may use.
+
 ### expressions
 
 kinds: `Number, Int, String, Var, Unary, Binary, Call, Array, Map, Index,
@@ -327,7 +351,7 @@ from C++ you get the same list from `Parser::collectErrors(std::vector<EmbrError
 
 ### `embr fmt`
 
-`embr fmt [--check] [--stdout] [--indent=N] FILE...` rewrites each file in place with consistent indentation (4 spaces per level by default) and spacing. it works on the token stream, so comments are kept, and it keeps the line breaks you wrote: it never joins, splits or wraps lines. runs of blank lines become one. before writing, it lexes its own output and compares tokens and comments with the input, and if they differ it reports an error and leaves the file alone. `--check` writes nothing and lists the files that would change, `--stdout` prints instead of writing. exit status: `0` nothing to change (or written), `1` `--check` found files to change, `2` usage, an unreadable file, or a file that does not lex.
+`embr fmt [--check] [--stdout] [--indent=N] FILE...` rewrites each file in place with consistent indentation (4 spaces per level by default) and spacing. it works on the token stream, so comments are kept, and it keeps the line breaks you wrote: it never joins, splits or wraps lines. runs of blank lines become one. a run of two or more `name = value` lines that you lined up on the `=` (same indent, the `=` in one column) stays lined up; everywhere else an operator gets one space. before writing, it lexes its own output and compares tokens and comments with the input, and if they differ it reports an error and leaves the file alone. `--check` writes nothing and lists the files that would change, `--stdout` prints instead of writing. exit status: `0` nothing to change (or written), `1` `--check` found files to change, `2` usage, an unreadable file, or a file that does not lex.
 
 ### `embr lsp`
 
@@ -371,3 +395,6 @@ after a parse error the parser resynchronizes and carries on (and resets its loo
 | `any`                 | anything                     |
 
 `arr` and `map` can say what they hold, in angle brackets: `arr<int>`, `map<str>`, `arr<arr<float>>` (see the [type system](type-system), element types). only `arr` and `map` take one, and the closing `>` must not touch an `=`, because `>=` is one token.
+
+a function value has a type of its own, written like a function without names or a body: `fn(int, str) -> int` is a function that takes an int and a str and gives an int. it goes wherever a type does: `f: fn(int) -> int` for a parameter, `-> fn() -> int` for a result, `local fn(int, int) -> int add = ...`, `arr<fn(int) -> int>` for an element. only types are written, no parameter names. the result is optional: `fn(int)` is a function whose result is not checked. a result that is itself a function reads to the right, so `fn(int) -> fn(int) -> int` returns a function. the bare `fn` (or `func`) still means any function. see the [type system](type-system), function types.
+

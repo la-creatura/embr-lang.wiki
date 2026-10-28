@@ -14,6 +14,8 @@ end
 
 the same goes for writing. an assignment inside a function changes its own local, a variable it captured, or an existing global, and otherwise makes a new local. it never writes into a caller's local. if `inner` above did `secret = 1` it would make its own `secret`, and `outer`'s stays 42.
 
+a function written in an imported module is different in one way: its "existing global" is a variable of its own module, never one of the script that imported it. so a temporary in library code (`q = 5`) makes a local even when the importing script has a `q`, and cannot overwrite it. reads still fall back to the script's globals.
+
 to hand a value to another function, pass it as an argument. to share state between functions, make the functions inside the one that owns the variable (a closure), or use a global.
 
 ## how it works

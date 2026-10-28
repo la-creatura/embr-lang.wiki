@@ -18,19 +18,14 @@ world. almost everything useful (strings, files, json, http...) is a plugin.
 
 ```
 script text
-    |
     v
  Lexer            core/lexer.h        text -> tokens
-    |
     v
  Parser           core/parser.h       tokens -> AST (core/ast.h)
-    |
     v
  Compiler         backends/vm.h      AST -> instructions
-    |
     v
  VmRunner         backends/vm.h      runs the instructions
-    |
     v
  Interpreter      core/registry.h    globals, plugin loading, call-depth guard
 ```
@@ -213,7 +208,7 @@ see [module system](module-system).
 
 a string, array, map, function or pointer value is a counted box, and copying a value only adds one to the count. adding one with a locked instruction is slow, and most programs never use a second thread, so a box counts with plain loads and stores until it is **marked shared**. after that its count is atomic, for good.
 
-the rule: **a value must be marked with `Value::markShared()` before another thread can reach it.** it marks the value and everything inside it, every time (a box that is already marked may have been given new elements since). the places that do it today are `channel_send` and `channel_try_send`, the `extra_args` of `worker_spawn`, `shared_table_set` and `shared_table_update`, and the argument and the result of `async_spawn`. if you add another place where a value goes from one thread to another, mark it there. leaving it out is a silent data race on a count, not an error. the test `channel_send: one value kept by the sender...` in `tests/parallel_test.cpp` is built to fail under ThreadSanitizer when a mark is missing (see AGENTS.md for how to run it).
+the rule: **a value must be marked with `Value::markShared()` before another thread can reach it.** it marks the value and everything inside it, every time (a box that is already marked may have been given new elements since). the places that do it today are `channel_send` and `channel_try_send`, the `extra_args` of `worker_spawn`, `shared_table_set` and `shared_table_update`, and the argument and the result of `async_spawn`. if you add another place where a value goes from one thread to another, mark it there. leaving it out is a silent data race on a count, not an error. the test `channel_send: one value kept by the sender...` in `tests/parallel_test.cpp` is built to fail under ThreadSanitizer when a mark is missing.
 
 ## tests and tools
 

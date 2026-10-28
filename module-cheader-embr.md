@@ -40,7 +40,7 @@ print(h["functions"]["Scale"])
 - **a small preprocessor.** `#define` (with or without arguments), `#undef`, `#if`, `#ifdef`, `#ifndef`, `#elif`, `#else` and `#endif`, with `defined()` and integer expressions. comments are dropped, and a `//` inside a string is left alone. an `#if` it cannot work out counts as false. `#include` is ignored unless you ask for it (see `include` below).
 - **constants.** every `#define` that works out to a number, a string or a struct literal. `CLITERAL(Color){ 200, 200, 200, 255 }` and `(Color){ ... }` become a map keyed by the struct's field names (`{r: 200, g: 200, b: 200, a: 255}`). enum members are constants too. numbers follow C: `0x40`, `0b101`, `010`, `1.5f`, `'a'`, the `u`, `l` and `f` suffixes. `/` of two whole numbers is a whole number.
 - **operators.** `+ - * / %`, `<< >>`, `& | ^ ~`, comparisons, `&& || !`, `?:` and casts to a basic type. embr has no bit operators, so these are done with arithmetic and are exact below 2^53. a larger shifted value is an error.
-- **structs and typedefs.** each field keeps its C type as text (`"unsigned char"`, `"float *"`, `"Vec2"`). `float x, y;` is two fields. an array field `float m[4]` becomes four fields (`m_0` to `m_3`), which lays out the same in memory. a typedef of a function pointer is a `funcptr`, a `typedef struct Name Name;` with no body is `opaque`.
+- **structs and typedefs.** each field keeps its C type as text (`"unsigned char"`, `"float *"`, `"Vec2"`). `float x, y;` is two fields. an array field `float m[4]` becomes four fields (`m_0` to `m_3`), which lays out the same in memory. a typedef of a function pointer is a `funcptr` with its `ret` and `params` like a function has, a `typedef struct Name Name;` with no body is `opaque`.
 - **function prototypes.** the return type, the parameter types (names dropped, an array parameter becomes a pointer, a function pointer parameter becomes `void *`) and whether it ends in `...`. a function with a body (`static inline`) is skipped. an export macro such as `RLAPI` or `GLAPI` is dropped, and so is `extern`, `static`, `inline` and `__attribute__((...))`. a macro that stands for words and stars (like `APIENTRYP`, which is `APIENTRY *`) is written out.
 
 ### what it gives back
@@ -49,7 +49,7 @@ print(h["functions"]["Scale"])
 |---|---|
 | `constants` | name -> number, string, or a map for a struct literal |
 | `enums` | enum name -> `{member: value}` |
-| `types` | the typedefs and structs in file order, each `{kind, name, ...}`. `kind` is `struct` (with `fields` and `tag`), `enum`, `alias` (with `target`), `funcptr` or `opaque` |
+| `types` | the typedefs and structs in file order, each `{kind, name, ...}`. `kind` is `struct` (with `fields` and `tag`), `enum`, `alias` (with `target`), `funcptr` (with `ret` and `params`) or `opaque` |
 | `structs` | struct name -> array of `[field, c type]` |
 | `functions` | name -> `{ret, params, variadic}` |
 | `function_order` | the function names in file order |

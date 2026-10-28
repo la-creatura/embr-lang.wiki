@@ -17,6 +17,7 @@
 - [module system](module-system)
 - [packages (.pmbr)](package-format)
 - [execution backends](execution-backends)
+- [aembr, the compiler](aembr)
 - [plugin binding API (for plugin authors)](plugin-binding-api)
 - [plugin reference](plugin-reference)
 - [script modules](script-modules)

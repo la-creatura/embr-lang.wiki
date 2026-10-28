@@ -15,7 +15,7 @@ usually imported together with `embrtypes`. a call can use `i8..f64, ptr, str, n
 | `ffi_call(sym, ret: desc\|nil, arg_types: arr of desc, args: arr) -> any` | one-shot: rebuilds the cif on every call, fine for a single call, wasteful in a loop |
 | `ffi_prepare(sym, ret, arg_types) -> ptr<ffi.prepared>` | resolves the types and runs `ffi_prep_cif` **once**, then caches it |
 | `ffi_invoke(prepared, args) -> any` | fast path for a prepared call |
-| `ffi_callback(fn: fn, ret, arg_types) -> ptr<ffi.callback>` | makes a real executable C function pointer that calls back into `fn`. **not** refcounted: it lives until `ffi_callback_free` |
+| `ffi_callback(fn: fn, ret, arg_types) -> ptr<ffi.callback>` | makes a real executable C function pointer that calls back into `fn`. the result type may be a struct by value: `fn` returns a map with every field (a missing one raises). **not** refcounted: it lives until `ffi_callback_free` |
 | `ffi_callback_free(cb)` | raises if already freed |
 | `ptr_null() -> ptr` | canonical null pointer (no pointer literal syntax in embr) |
 | `ptr_offset(p, n?) -> ptr` | pointer displaced by `n` bytes |

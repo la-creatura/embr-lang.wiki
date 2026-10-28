@@ -2,9 +2,9 @@
 
 > native plugin; `import "regex"`. Part of the [plugin reference](plugin-reference).
 
-most patterns run on the plugin's own linear-time engine (`plugins/regex/pike.h`), which uses no recursion. `std::regex` recurses over the subject, so even `[ab]*c` over about 30,000 characters could overflow the stack and kill the process, and nested quantifiers like `(a+)+$` backtrack exponentially. patterns that need backtracking (backreferences like `\1`, lookahead) can't run on that engine, so they fall back to `std::regex`, but only for subjects up to **5000** bytes. a longer subject raises a clear error, and a fallback pattern can still be slow. `std::regex` has no lookbehind and no named groups, so a pattern with lookbehind, or with both a named group and a backreference, is an error.
+the plugin is written in C against `embr_plugin.h`, and its engine is `plugins/regex/rx.c`. most patterns run on a linear-time engine that uses no recursion over the subject, so a long subject cannot overflow the stack, and nested quantifiers like `(a+)+$` do not blow up. patterns with a backreference (`\1`, `\k<name>`) or a lookahead (`(?=`, `(?!`) need backtracking, so they run on a second matcher that keeps its choices on the heap. that matcher only takes subjects up to **5000** bytes (a longer one raises a clear error) and gives up with an error after 50 million steps, because such a pattern can still be slow. lookbehind (`(?<=`, `(?<!`) is an error.
 
-every entry point compiles its pattern through one shared helper, and a malformed pattern becomes a catchable `EmbrError`. it never escapes as a raw C++ exception that would crash the process.
+a malformed pattern is a normal error that a script can catch.
 
 | function | notes |
 |---|---|

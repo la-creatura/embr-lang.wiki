@@ -51,6 +51,32 @@ an array or a map can say what it holds: `arr<int>` is an array of ints, `map<st
 
 a literal works out its own element type: `[1, 2]` is an `arr<int>`, `{"a": 1.5}` a `map<float>`, `[1, "s"]` holds an int or a string, `[0...9]` is an `arr<int>`. an empty `[]` or `{}` says nothing about what will go in, so it takes anything, and it is how you start an array of a declared type: `local arr<int> xs = []`. as with variables, the first value fixes the type, so after `xs = [1, 2]` an `xs[0] = "s"` or a `push(xs, "s")` is an error. to hold more, declare it: `local arr<any> xs = [1, 2]`.
 
+what is checked, before the script runs: a function handed to a function type has to take the same number of arguments, and its parameters and result must not be of a type that can never fit (`fn(a: str) -> int` does not go where `fn(int) -> int` is wanted). a lambda or function whose parameters have no type fits any type for them, and so does a result that is not written. a call of something that holds a function type is checked against it: the number of arguments, their types, and what comes out is the written result. a variable that only got its function from its first value keeps no function type (a later assignment may be a function of another arity), only a written type does. at run time only the number of arguments is checked, when a function is handed to a parameter of a function type; everything else is for the checker.
+
+```embr-run
+import "embrlib"
+fn apply(f: fn(int) -> int, x: int) -> int
+    return f(x)
+end
+fn make_adder(k: int) -> fn(int) -> int
+    return fn(x: int) -> int
+        return x + k
+    end
+end
+print(apply(make_adder(5), 10))
+two = fn(a, b) return a end
+try
+    apply(two, 1)
+catch e
+    print(e["message"])
+end
+```
+
+```output
+15
+argument 'f' to 'apply': expected a function that takes 1 argument, but got one that takes 2 arguments
+```
+
 what is checked, before the script runs:
 
 * a literal against the type it is going into: `local arr<str> n = ["a", 1]` points at the `1`
@@ -77,6 +103,12 @@ print(total)
 an element type is a promise that the run time does not check: at run time an array is an array, and a typed parameter only tests that it got one. so what the VM skips is never built on one. a value read from an array is tested when it is stored, like any value the checker cannot prove. a program that breaks the promise through code the checker cannot see (an `any` value, a native without a declared signature) can get an error here that the run time would have let through.
 
 two things keep a map's elements from being exact. a key the map does not have is looked up in its `__proto__`, so `m[k]` is not typed (it is `any`), and the key `__proto__` itself is not one of the values: `m["__proto__"] = base` is allowed in a `map<int>`.
+
+### function types
+
+`any` is the type of a value that is not one type, like what `json_parse` gives or an array such as `[1, "a"]`. `embr` accepts it anywhere. the compiler aembr gives it a real run-time form: a value of any type can be put in one, and an `any` is checked where a typed value is wanted (an error at run time if it is not that type).
+
+a function value can say what it takes and gives: `fn(int, str) -> int`. write one wherever a type goes: `f: fn(int) -> int` for a parameter, `-> fn() -> int` for a result, `local fn(int, int) -> int add = ...`, or as an element, `arr<fn(int) -> int>`. only types are written, there are no parameter names. the result is optional: `fn(int)` does not say what comes back, and nothing about the result is checked. a result that is a function reads to the right, `fn(int) -> fn(int) -> int` returns a function. a plain `fn` still means any function.
 
 ### names from other files
 

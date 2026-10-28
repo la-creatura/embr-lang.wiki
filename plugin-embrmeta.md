@@ -57,7 +57,7 @@ for f in p["functions"]
 end
 ```
 ```output
-regex cxx []
+regex c []
 fn re_test(string: str, pattern: str, flags?: str) -> int
 ```
 

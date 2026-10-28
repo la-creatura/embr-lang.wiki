@@ -8,6 +8,7 @@
 | `str_replace` | `(string, old, new) -> str` (raises if `old` is empty) |
 | `str_strip` / `str_ltrim` / `str_rtrim` | `(string) -> str` (trims `" \t\n\r\f\v"`) |
 | `str_lower` / `str_upper` | `(string) -> str` |
+| `str_cmp` | `(a, b) -> num`: `-1`, `0` or `1` when a sorts before, equals or sorts after b. compares bytes, so `"Z"` sorts before `"a"` and a prefix sorts first. pass it to `sort_cmp` to sort strings |
 | `str_find` | `(string, substring, start_pos?) -> num` (`-1` if not found) |
 | `str_startswith` / `str_endswith` | `(string, affix) -> num` (1/0) |
 | `str_isdigit` / `str_isalpha` / `str_isalnum` | `(string) -> num` (1 iff non-empty and every char qualifies) |

@@ -2,12 +2,16 @@
 
 ### tokens
 
-`Identifier, Number, String, LParen, RParen, LBracket, RBracket, LCurly,
+`Identifier, Number, String, RawString, LParen, RParen, LBracket, RBracket, LCurly,
 RCurly, Colon, Comma, Dot, Ellipsis, Plus, Minus, Star, Slash, PlusEq,
 MinusEq, StarEq, SlashEq, Percent, Equal, EqualEqual, Greater, Less,
 GreaterEqual, LessEqual, Bang, BangEqual, RArrow, And, Or, If, Elif, Else,
 End, Fn, Return, While, For, In, Break, Continue, Import, Local, Const, Auto, Try,
 Catch, Eof`.
+
+### c text
+
+`"""` starts a raw string: everything up to the next `"""`, as written, with no escapes. the parser only accepts it after a bare `c` at the start of a statement (`c """ ... """`, text for the aembr compiler). anywhere else it is a syntax error.
 
 ### comments
 
@@ -25,7 +29,7 @@ any other `\x` raises a lexer error (`unknown escape \x`), and so does a malform
 
 ### numbers
 
-digits with at most one `.`. a second decimal point or a trailing decimal point is a lexer error. an optional **exponent** (`e` or `E`, an optional sign, at least one digit: `1e3`, `2.5e-3`, `1E+10`) makes the literal a float (`1e3` is the `Number` 1000, not an `Int`). a literal that overflows a double (`1e999`) is a lexer error, and an `e` with no digits after it isn't an exponent (it starts an identifier). there are no hex, octal or binary literals, and no digit separators.
+digits with at most one `.`. a second decimal point or a trailing decimal point is a lexer error. an optional **exponent** (`e` or `E`, an optional sign, at least one digit: `1e3`, `2.5e-3`, `1E+10`) makes the literal a float (`1e3` is the `Number` 1000, not an `Int`). a literal that overflows a double (`1e999`) is a lexer error, and an `e` with no digits after it isn't an exponent (it starts an identifier). an integer can also be written in hex (`0x1F`) or binary (`0b101`), with no sign and no point or exponent. one that does not fit in 63 bits (above `0x7fffffffffffffff`) is a lexer error, and so is `0x` with no digits. there are no octal literals and no digit separators.
 
 at **parse time**, a numeric literal with no `.` is parsed as an exact `int64_t` (`IntExpr`, core type `Int`). one with a `.`, or one whose integer parse overflows, is parsed as `double` (`NumberExpr`, core type `Number`). so `5` and `5.0` are **different core types** at runtime, see the [type system](type-system).
 
