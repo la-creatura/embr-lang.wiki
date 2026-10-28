@@ -20,7 +20,7 @@ to hand a value to another function, pass it as an argument. to share state betw
 
 ## how it works
 
-`Interpreter::scopes_` is a stack (`vector`) of scope frames (`unordered_map<string,Value>`). `varTypes_` is a matching stack that records the type constraints from typed/`auto` locals, one per scope.
+`Interpreter::scopes_` is a stack (`vector`) of scope frames (`unordered_map<string,Value>`). `varTypes_` is a matching stack that records each variable's type, one per scope: the declared type, or the type of its first value. `set()` checks a later assignment against it.
 
 - `scopes_[0]` is the **native/global layer**. that's where `bind()`/`bindSig()`/`defineGlobal()` put plugin functions, and it's visible from every module (never merged or exported per `import`, and separate from a module's own top-level scope).
 - `moduleBase_` marks the current module's "floor". for the top-level script that is `scopes_[0]` itself, for an imported module it's that module's own scope, pushed by `pushModuleScope()`.
