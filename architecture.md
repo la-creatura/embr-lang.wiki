@@ -1,8 +1,8 @@
 # how embr fits together
 
-a map of the code for someone who knows what embr is but not how it is built, or who knew once
-and needs to find their feet again. it is short on purpose. exact behavior is in the reference pages (start at
-[home](home)), and how to write a plugin is in [writing plugins](writing-plugins).
+a map of the code for someone who knows what embr is but not how it is built.
+it is short on purpose. exact behavior is in the reference pages (start at [home](home)),
+and how to write a plugin is in [writing plugins](writing-plugins).
 this page is only "what are the pieces and how do they connect".
 
 ## the one-paragraph version
